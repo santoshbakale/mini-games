@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✊ Rock Paper Scissors</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .choices {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .choice-btn {
+            background: var(--bg-secondary);
+            border: 3px solid var(--border);
+            border-radius: var(--radius);
+            padding: 30px;
+            font-size: 4rem;
+            cursor: pointer;
+            transition: var(--transition);
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .choice-btn:hover {
+            transform: scale(1.1);
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px var(--shadow-lg);
+        }
+        
+        .choice-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .battle-arena {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 20px;
+            align-items: center;
+            margin: 30px 0;
+            padding: 30px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius);
+        }
+        
+        .player-choice, .computer-choice {
+            text-align: center;
+        }
+        
+        .choice-display {
+            font-size: 5rem;
+            margin: 10px 0;
+        }
+        
+        .choice-label {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+        
+        .vs-text {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+        
+        .result-message {
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            padding: 20px;
+            border-radius: var(--radius-sm);
+            margin: 20px 0;
+        }
+        
+        .result-message.win {
+            background: var(--success);
+            color: white;
+        }
+        
+        .result-message.lose {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .result-message.draw {
+            background: var(--warning);
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .choices {
+                grid-template-columns: 1fr;
+            }
+            
+            .battle-arena {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            
+            .vs-text {
+                transform: rotate(90deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <header class="game-header">
+            <div class="container">
+                <div class="game-header-content">
+                    <a href="../index.html" class="back-btn">← Back to Hub</a>
+                    <h1 class="game-title-header">✊ Rock Paper Scissors</h1>
+                    <button class="theme-toggle" id="themeToggle">🌙</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="game-content">
+            <div class="game-box">
+                <h2 style="text-align: center; margin-bottom: 30px;">Choose Your Weapon!</h2>
+
+                <div class="score-board">
+                    <div class="score-item">
+                        <div class="score-label">You</div>
+                        <div class="score-value" id="playerScore">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">Draws</div>
+                        <div class="score-value" id="drawScore">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">Computer</div>
+                        <div class="score-value" id="computerScore">0</div>
+                    </div>
+                </div>
+
+                <div class="choices" id="choicesSection">
+                    <button class="choice-btn" onclick="play('rock')" title="Rock">
+                        ✊
+                    </button>
+                    <button class="choice-btn" onclick="play('paper')" title="Paper">
+                        ✋
+                    </button>
+                    <button class="choice-btn" onclick="play('scissors')" title="Scissors">
+                        ✌️
+                    </button>
+                </div>
+
+                <div class="battle-arena" id="battleArena" style="display: none;">
+                    <div class="player-choice">
+                        <div class="choice-label">You</div>
+                        <div class="choice-display" id="playerDisplay">❓</div>
+                    </div>
+                    <div class="vs-text">VS</div>
+                    <div class="computer-choice">
+                        <div class="choice-label">Computer</div>
+                        <div class="choice-display" id="computerDisplay">❓</div>
+                    </div>
+                </div>
+
+                <div class="result-message" id="resultMessage" style="display: none;"></div>
+
+                <button class="btn btn-secondary" onclick="resetGame()" style="width: 100%;">
+                    Reset Game
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/main.js"></script>
+    <script>
+        let playerScore = 0;
+        let computerScore = 0;
+        let drawScore = 0;
+
+        const choices = ['rock', 'paper', 'scissors'];
+        const emojis = {
+            rock: '✊',
+            paper: '✋',
+            scissors: '✌️'
+        };
+
+        const playerScoreDisplay = document.getElementById('playerScore');
+        const computerScoreDisplay = document.getElementById('computerScore');
+        const drawScoreDisplay = document.getElementById('drawScore');
+        const battleArena = document.getElementById('battleArena');
+        const playerDisplay = document.getElementById('playerDisplay');
+        const computerDisplay = document.getElementById('computerDisplay');
+        const resultMessage = document.getElementById('resultMessage');
+
+        function play(playerChoice) {
+            const computerChoice = choices[Math.floor(Math.random() * choices.length)];
+            
+            // Show battle arena
+            battleArena.style.display = 'grid';
+            resultMessage.style.display = 'block';
+            
+            // Animate choices
+            animateChoice(playerChoice, computerChoice);
+        }
+
+        function animateChoice(playerChoice, computerChoice) {
+            let counter = 0;
+            const maxCount = 10;
+            
+            const interval = setInterval(() => {
+                playerDisplay.textContent = emojis[choices[counter % 3]];
+                computerDisplay.textContent = emojis[choices[(counter + 1) % 3]];
+                counter++;
+                
+                if (counter >= maxCount) {
+                    clearInterval(interval);
+                    showResult(playerChoice, computerChoice);
+                }
+            }, 100);
+        }
+
+        function showResult(playerChoice, computerChoice) {
+            playerDisplay.textContent = emojis[playerChoice];
+            computerDisplay.textContent = emojis[computerChoice];
+            
+            const result = getWinner(playerChoice, computerChoice);
+            
+            resultMessage.className = 'result-message';
+            
+            if (result === 'win') {
+                playerScore++;
+                playerScoreDisplay.textContent = playerScore;
+                resultMessage.classList.add('win');
+                resultMessage.textContent = '🎉 You Win! ' + getWinMessage(playerChoice, computerChoice);
+            } else if (result === 'lose') {
+                computerScore++;
+                computerScoreDisplay.textContent = computerScore;
+                resultMessage.classList.add('lose');
+                resultMessage.textContent = '😢 You Lose! ' + getWinMessage(computerChoice, playerChoice);
+            } else {
+                drawScore++;
+                drawScoreDisplay.textContent = drawScore;
+                resultMessage.classList.add('draw');
+                resultMessage.textContent = '🤝 It\'s a Draw!';
+            }
+            
+            // Save high score
+            saveHighScore('rps', playerScore);
+        }
+
+        function getWinner(player, computer) {
+            if (player === computer) return 'draw';
+            
+            if (
+                (player === 'rock' && computer === 'scissors') ||
+                (player === 'paper' && computer === 'rock') ||
+                (player === 'scissors' && computer === 'paper')
+            ) {
+                return 'win';
+            }
+            
+            return 'lose';
+        }
+
+        function getWinMessage(winner, loser) {
+            const messages = {
+                'rock-scissors': 'Rock crushes Scissors',
+                'paper-rock': 'Paper covers Rock',
+                'scissors-paper': 'Scissors cuts Paper'
+            };
+            return messages[`${winner}-${loser}`] || '';
+        }
+
+        function resetGame() {
+            playerScore = 0;
+            computerScore = 0;
+            drawScore = 0;
+            
+            playerScoreDisplay.textContent = '0';
+            computerScoreDisplay.textContent = '0';
+            drawScoreDisplay.textContent = '0';
+            
+            battleArena.style.display = 'none';
+            resultMessage.style.display = 'none';
+        }
+    </script>
+</body>
+</html>

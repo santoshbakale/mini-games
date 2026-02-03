@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔢 Number Guessing Game</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .guess-input-group {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .guess-input {
+            flex: 1;
+            font-size: 1.5rem;
+            text-align: center;
+        }
+        
+        .hint-box {
+            background: var(--bg-secondary);
+            padding: 20px;
+            border-radius: var(--radius-sm);
+            margin: 20px 0;
+            text-align: center;
+            font-size: 1.2rem;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--border);
+        }
+        
+        .hint-higher {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+        
+        .hint-lower {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        
+        .hint-correct {
+            border-color: var(--success);
+            color: var(--success);
+            font-weight: 700;
+        }
+        
+        .attempts-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        
+        .attempt-badge {
+            background: var(--bg-secondary);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border: 2px solid var(--border);
+        }
+        
+        .attempt-badge.correct {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <header class="game-header">
+            <div class="container">
+                <div class="game-header-content">
+                    <a href="../index.html" class="back-btn">← Back to Hub</a>
+                    <h1 class="game-title-header">🔢 Number Guessing</h1>
+                    <button class="theme-toggle" id="themeToggle">🌙</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="game-content">
+            <div class="game-box">
+                <h2 style="text-align: center; margin-bottom: 10px;">Guess the Number!</h2>
+                <p style="text-align: center; color: var(--text-secondary); margin-bottom: 30px;">
+                    I'm thinking of a number between 1 and 100. Can you guess it?
+                </p>
+
+                <div class="score-board">
+                    <div class="score-item">
+                        <div class="score-label">Attempts</div>
+                        <div class="score-value" id="attempts">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">Best Score</div>
+                        <div class="score-value" id="bestScore">-</div>
+                    </div>
+                </div>
+
+                <div class="hint-box" id="hintBox">
+                    Make your first guess!
+                </div>
+
+                <div class="guess-input-group">
+                    <input 
+                        type="number" 
+                        class="guess-input" 
+                        id="guessInput" 
+                        placeholder="1-100"
+                        min="1"
+                        max="100"
+                    >
+                    <button class="btn" onclick="makeGuess()">Guess</button>
+                </div>
+
+                <div class="attempts-list" id="attemptsList"></div>
+
+                <button class="btn btn-secondary" onclick="resetGame()" style="width: 100%; margin-top: 20px;">
+                    New Game
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/main.js"></script>
+    <script>
+        let secretNumber = 0;
+        let attempts = 0;
+        let guesses = [];
+        let gameWon = false;
+
+        const guessInput = document.getElementById('guessInput');
+        const hintBox = document.getElementById('hintBox');
+        const attemptsDisplay = document.getElementById('attempts');
+        const attemptsList = document.getElementById('attemptsList');
+        const bestScoreDisplay = document.getElementById('bestScore');
+
+        // Initialize game
+        function initGame() {
+            secretNumber = Math.floor(Math.random() * 100) + 1;
+            attempts = 0;
+            guesses = [];
+            gameWon = false;
+            
+            attemptsDisplay.textContent = '0';
+            hintBox.textContent = 'Make your first guess!';
+            hintBox.className = 'hint-box';
+            attemptsList.innerHTML = '';
+            guessInput.value = '';
+            guessInput.disabled = false;
+            guessInput.focus();
+            
+            // Load best score
+            const bestScore = getHighScore('number-guess');
+            bestScoreDisplay.textContent = bestScore > 0 ? bestScore : '-';
+        }
+
+        function makeGuess() {
+            if (gameWon) return;
+            
+            const guess = parseInt(guessInput.value);
+            
+            if (isNaN(guess) || guess < 1 || guess > 100) {
+                hintBox.textContent = '⚠️ Please enter a number between 1 and 100';
+                hintBox.className = 'hint-box';
+                return;
+            }
+            
+            if (guesses.includes(guess)) {
+                hintBox.textContent = '🔄 You already guessed that number!';
+                hintBox.className = 'hint-box';
+                return;
+            }
+            
+            attempts++;
+            guesses.push(guess);
+            attemptsDisplay.textContent = attempts;
+            
+            // Add attempt badge
+            const badge = document.createElement('div');
+            badge.className = 'attempt-badge';
+            badge.textContent = guess;
+            attemptsList.appendChild(badge);
+            
+            if (guess === secretNumber) {
+                hintBox.textContent = `🎉 Correct! You found it in ${attempts} ${attempts === 1 ? 'attempt' : 'attempts'}!`;
+                hintBox.className = 'hint-box hint-correct';
+                badge.classList.add('correct');
+                gameWon = true;
+                guessInput.disabled = true;
+                
+                // Save best score (lower is better)
+                const currentBest = getHighScore('number-guess');
+                if (currentBest === 0 || attempts < currentBest) {
+                    saveHighScore('number-guess', attempts);
+                    bestScoreDisplay.textContent = attempts;
+                }
+            } else if (guess < secretNumber) {
+                hintBox.textContent = '📈 Too low! Try a higher number.';
+                hintBox.className = 'hint-box hint-lower';
+            } else {
+                hintBox.textContent = '📉 Too high! Try a lower number.';
+                hintBox.className = 'hint-box hint-higher';
+            }
+            
+            guessInput.value = '';
+            guessInput.focus();
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        // Allow Enter key to submit guess
+        guessInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                makeGuess();
+            }
+        });
+
+        // Initialize on load
+        initGame();
+    </script>
+</body>
+</html>

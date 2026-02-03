@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧠 Memory Match Game</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin: 30px 0;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .memory-card {
+            aspect-ratio: 1;
+            background: var(--bg-secondary);
+            border: 3px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            transform-style: preserve-3d;
+        }
+        
+        .memory-card:hover:not(.flipped):not(.matched) {
+            transform: scale(1.05);
+            border-color: var(--primary);
+        }
+        
+        .memory-card.flipped {
+            background: var(--primary);
+            color: white;
+            transform: rotateY(180deg);
+        }
+        
+        .memory-card.matched {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+            cursor: default;
+            animation: matched 0.5s ease;
+        }
+        
+        @keyframes matched {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        
+        .memory-card.wrong {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+            animation: shake 0.5s ease;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .card-back {
+            font-size: 2rem;
+        }
+        
+        .card-front {
+            position: absolute;
+            backface-visibility: hidden;
+            transform: rotateY(180deg);
+        }
+        
+        .victory-message {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, var(--success), var(--primary));
+            color: white;
+            border-radius: var(--radius);
+            margin: 20px 0;
+        }
+        
+        .victory-message h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+        
+        .victory-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .victory-stat {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: var(--radius-sm);
+        }
+        
+        @media (max-width: 600px) {
+            .game-board {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+            }
+            
+            .memory-card {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <header class="game-header">
+            <div class="container">
+                <div class="game-header-content">
+                    <a href="../index.html" class="back-btn">← Back to Hub</a>
+                    <h1 class="game-title-header">🧠 Memory Match</h1>
+                    <button class="theme-toggle" id="themeToggle">🌙</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="game-content">
+            <div class="game-box">
+                <h2 style="text-align: center; margin-bottom: 10px;">Match All Pairs!</h2>
+                <p style="text-align: center; color: var(--text-secondary); margin-bottom: 20px;">
+                    Click cards to flip them and find matching pairs
+                </p>
+
+                <div class="score-board">
+                    <div class="score-item">
+                        <div class="score-label">Moves</div>
+                        <div class="score-value" id="moves">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">Time</div>
+                        <div class="score-value" id="timer">0:00</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">Pairs Found</div>
+                        <div class="score-value" id="pairs">0/8</div>
+                    </div>
+                </div>
+
+                <div class="game-board" id="gameBoard"></div>
+
+                <div id="victoryMessage" style="display: none;"></div>
+
+                <button class="btn btn-secondary" onclick="resetGame()" style="width: 100%;">
+                    New Game
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/main.js"></script>
+    <script>
+        const emojis = ['🍎', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🍒'];
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let startTime = null;
+        let timerInterval = null;
+        let canFlip = true;
+
+        const gameBoard = document.getElementById('gameBoard');
+        const movesDisplay = document.getElementById('moves');
+        const timerDisplay = document.getElementById('timer');
+        const pairsDisplay = document.getElementById('pairs');
+        const victoryMessage = document.getElementById('victoryMessage');
+
+        function initGame() {
+            // Reset variables
+            cards = [];
+            flippedCards = [];
+            matchedPairs = 0;
+            moves = 0;
+            startTime = null;
+            canFlip = true;
+            
+            // Create card pairs
+            const cardPairs = [...emojis, ...emojis];
+            cards = shuffle(cardPairs);
+            
+            // Clear board
+            gameBoard.innerHTML = '';
+            victoryMessage.style.display = 'none';
+            
+            // Create cards
+            cards.forEach((emoji, index) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card';
+                card.dataset.emoji = emoji;
+                card.dataset.index = index;
+                card.innerHTML = '<div class="card-back">❓</div>';
+                card.addEventListener('click', () => flipCard(card));
+                gameBoard.appendChild(card);
+            });
+            
+            // Reset displays
+            movesDisplay.textContent = '0';
+            timerDisplay.textContent = '0:00';
+            pairsDisplay.textContent = '0/8';
+            
+            // Clear timer
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function shuffle(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function flipCard(card) {
+            if (!canFlip) return;
+            if (card.classList.contains('flipped')) return;
+            if (card.classList.contains('matched')) return;
+            if (flippedCards.length >= 2) return;
+            
+            // Start timer on first move
+            if (!startTime) {
+                startTime = Date.now();
+                timerInterval = setInterval(updateTimer, 1000);
+            }
+            
+            // Flip card
+            card.classList.add('flipped');
+            card.innerHTML = `<div class="card-front">${card.dataset.emoji}</div>`;
+            flippedCards.push(card);
+            
+            if (flippedCards.length === 2) {
+                moves++;
+                movesDisplay.textContent = moves;
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            canFlip = false;
+            const [card1, card2] = flippedCards;
+            
+            if (card1.dataset.emoji === card2.dataset.emoji) {
+                // Match found
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    
+                    matchedPairs++;
+                    pairsDisplay.textContent = `${matchedPairs}/8`;
+                    
+                    flippedCards = [];
+                    canFlip = true;
+                    
+                    if (matchedPairs === 8) {
+                        endGame();
+                    }
+                }, 500);
+            } else {
+                // No match
+                setTimeout(() => {
+                    card1.classList.add('wrong');
+                    card2.classList.add('wrong');
+                }, 500);
+                
+                setTimeout(() => {
+                    card1.classList.remove('flipped', 'wrong');
+                    card2.classList.remove('flipped', 'wrong');
+                    card1.innerHTML = '<div class="card-back">❓</div>';
+                    card2.innerHTML = '<div class="card-back">❓</div>';
+                    
+                    flippedCards = [];
+                    canFlip = true;
+                }, 1500);
+            }
+        }
+
+        function updateTimer() {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            
+            const timeElapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(timeElapsed / 60);
+            const seconds = timeElapsed % 60;
+            const timeString = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            victoryMessage.innerHTML = `
+                <div class="victory-message">
+                    <h2>🎉 Congratulations!</h2>
+                    <p>You matched all pairs!</p>
+                    <div class="victory-stats">
+                        <div class="victory-stat">
+                            <div style="font-size: 0.9rem; opacity: 0.9;">Moves</div>
+                            <div style="font-size: 2rem; font-weight: 700;">${moves}</div>
+                        </div>
+                        <div class="victory-stat">
+                            <div style="font-size: 0.9rem; opacity: 0.9;">Time</div>
+                            <div style="font-size: 2rem; font-weight: 700;">${timeString}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            victoryMessage.style.display = 'block';
+            
+            // Save best score (fewest moves)
+            const currentBest = getHighScore('memory');
+            if (currentBest === 0 || moves < currentBest) {
+                saveHighScore('memory', moves);
+            }
+        }
+
+        function resetGame() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            initGame();
+        }
+
+        // Initialize game on load
+        initGame();
+    </script>
+</body>
+</html>

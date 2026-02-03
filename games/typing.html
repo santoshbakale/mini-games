@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⌨️ Speed Typing Game</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .typing-area {
+            background: var(--bg-secondary);
+            padding: 30px;
+            border-radius: var(--radius);
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .text-display {
+            font-size: 1.3rem;
+            line-height: 1.8;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            user-select: none;
+        }
+        
+        .text-display .correct {
+            color: var(--success);
+        }
+        
+        .text-display .incorrect {
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.2);
+        }
+        
+        .text-display .current {
+            background: var(--primary);
+            color: white;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+        
+        .typing-input {
+            width: 100%;
+            font-size: 1.2rem;
+            font-family: 'Courier New', monospace;
+            padding: 15px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: var(--bg-secondary);
+            padding: 15px;
+            border-radius: var(--radius-sm);
+            text-align: center;
+        }
+        
+        .result-box {
+            background: linear-gradient(135deg, var(--success) 0%, var(--primary) 100%);
+            color: white;
+            padding: 30px;
+            border-radius: var(--radius);
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .result-box h2 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .result-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .result-stat {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: var(--radius-sm);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <header class="game-header">
+            <div class="container">
+                <div class="game-header-content">
+                    <a href="../index.html" class="back-btn">← Back to Hub</a>
+                    <h1 class="game-title-header">⌨️ Speed Typing</h1>
+                    <button class="theme-toggle" id="themeToggle">🌙</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="game-content">
+            <div class="game-box">
+                <div id="startScreen">
+                    <h2 style="text-align: center; margin-bottom: 20px;">Test Your Typing Speed!</h2>
+                    <p style="text-align: center; color: var(--text-secondary); margin-bottom: 30px;">
+                        Type the text as fast and accurately as you can. Your WPM (Words Per Minute) and accuracy will be calculated.
+                    </p>
+                    <button class="btn" onclick="startGame()" style="width: 100%;">Start Test</button>
+                </div>
+
+                <div id="gameScreen" style="display: none;">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="score-label">Time</div>
+                            <div class="score-value" id="timer">60</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="score-label">WPM</div>
+                            <div class="score-value" id="wpm">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="score-label">Accuracy</div>
+                            <div class="score-value" id="accuracy">100%</div>
+                        </div>
+                    </div>
+
+                    <div class="typing-area">
+                        <div class="text-display" id="textDisplay"></div>
+                        <input 
+                            type="text" 
+                            class="typing-input" 
+                            id="typingInput" 
+                            placeholder="Start typing here..."
+                            autocomplete="off"
+                            spellcheck="false"
+                        >
+                    </div>
+                </div>
+
+                <div id="resultScreen" style="display: none;">
+                    <div class="result-box">
+                        <h2>🎉 Test Complete!</h2>
+                        <div class="result-stats">
+                            <div class="result-stat">
+                                <div style="font-size: 0.9rem; opacity: 0.9;">Words Per Minute</div>
+                                <div style="font-size: 2.5rem; font-weight: 700;" id="finalWpm">0</div>
+                            </div>
+                            <div class="result-stat">
+                                <div style="font-size: 0.9rem; opacity: 0.9;">Accuracy</div>
+                                <div style="font-size: 2.5rem; font-weight: 700;" id="finalAccuracy">0%</div>
+                            </div>
+                            <div class="result-stat">
+                                <div style="font-size: 0.9rem; opacity: 0.9;">Characters Typed</div>
+                                <div style="font-size: 2.5rem; font-weight: 700;" id="finalChars">0</div>
+                            </div>
+                            <div class="result-stat">
+                                <div style="font-size: 0.9rem; opacity: 0.9;">Errors</div>
+                                <div style="font-size: 2.5rem; font-weight: 700;" id="finalErrors">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn" onclick="resetGame()" style="width: 100%;">Try Again</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/main.js"></script>
+    <script>
+        const texts = [
+            "The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs. How vexingly quick daft zebras jump!",
+            "Programming is the art of telling another human what one wants the computer to do. Code is like humor. When you have to explain it, it's bad.",
+            "Success is not final, failure is not fatal: it is the courage to continue that counts. The only way to do great work is to love what you do.",
+            "Innovation distinguishes between a leader and a follower. The best time to plant a tree was twenty years ago. The second best time is now.",
+            "Life is what happens when you're busy making other plans. The future belongs to those who believe in the beauty of their dreams."
+        ];
+
+        let currentText = '';
+        let currentIndex = 0;
+        let startTime = null;
+        let timer = null;
+        let timeLeft = 60;
+        let correctChars = 0;
+        let totalChars = 0;
+        let errors = 0;
+
+        const startScreen = document.getElementById('startScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const resultScreen = document.getElementById('resultScreen');
+        const textDisplay = document.getElementById('textDisplay');
+        const typingInput = document.getElementById('typingInput');
+        const timerDisplay = document.getElementById('timer');
+        const wpmDisplay = document.getElementById('wpm');
+        const accuracyDisplay = document.getElementById('accuracy');
+
+        function startGame() {
+            currentText = texts[Math.floor(Math.random() * texts.length)];
+            currentIndex = 0;
+            correctChars = 0;
+            totalChars = 0;
+            errors = 0;
+            timeLeft = 60;
+            
+            startScreen.style.display = 'none';
+            gameScreen.style.display = 'block';
+            resultScreen.style.display = 'none';
+            
+            displayText();
+            typingInput.value = '';
+            typingInput.focus();
+            
+            startTime = Date.now();
+            timer = setInterval(updateTimer, 1000);
+        }
+
+        function displayText() {
+            const typed = typingInput.value;
+            let html = '';
+            
+            for (let i = 0; i < currentText.length; i++) {
+                if (i < typed.length) {
+                    if (typed[i] === currentText[i]) {
+                        html += `<span class="correct">${currentText[i]}</span>`;
+                    } else {
+                        html += `<span class="incorrect">${currentText[i]}</span>`;
+                    }
+                } else if (i === typed.length) {
+                    html += `<span class="current">${currentText[i]}</span>`;
+                } else {
+                    html += currentText[i];
+                }
+            }
+            
+            textDisplay.innerHTML = html;
+        }
+
+        typingInput.addEventListener('input', () => {
+            displayText();
+            
+            const typed = typingInput.value;
+            totalChars = typed.length;
+            correctChars = 0;
+            errors = 0;
+            
+            for (let i = 0; i < typed.length; i++) {
+                if (typed[i] === currentText[i]) {
+                    correctChars++;
+                } else {
+                    errors++;
+                }
+            }
+            
+            updateStats();
+            
+            if (typed === currentText) {
+                endGame();
+            }
+        });
+
+        function updateTimer() {
+            timeLeft--;
+            timerDisplay.textContent = timeLeft;
+            
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }
+
+        function updateStats() {
+            const timeElapsed = (Date.now() - startTime) / 1000 / 60;
+            const words = correctChars / 5;
+            const wpm = Math.round(words / timeElapsed) || 0;
+            const accuracy = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 100;
+            
+            wpmDisplay.textContent = wpm;
+            accuracyDisplay.textContent = accuracy + '%';
+        }
+
+        function endGame() {
+            clearInterval(timer);
+            
+            const timeElapsed = (Date.now() - startTime) / 1000 / 60;
+            const words = correctChars / 5;
+            const wpm = Math.round(words / timeElapsed) || 0;
+            const accuracy = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 100;
+            
+            document.getElementById('finalWpm').textContent = wpm;
+            document.getElementById('finalAccuracy').textContent = accuracy + '%';
+            document.getElementById('finalChars').textContent = correctChars;
+            document.getElementById('finalErrors').textContent = errors;
+            
+            gameScreen.style.display = 'none';
+            resultScreen.style.display = 'block';
+            
+            // Save high score
+            const currentHighScore = getHighScore('typing');
+            if (wpm > currentHighScore) {
+                saveHighScore('typing', wpm);
+            }
+        }
+
+        function resetGame() {
+            startScreen.style.display = 'block';
+            resultScreen.style.display = 'none';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎨 Reaction Time Test</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .reaction-box {
+            min-height: 400px;
+            border-radius: var(--radius);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            padding: 60px 40px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .reaction-box.waiting {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .reaction-box.ready {
+            background: var(--warning);
+            color: white;
+        }
+        
+        .reaction-box.go {
+            background: var(--success);
+            color: white;
+        }
+        
+        .reaction-box.result {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+        
+        .reaction-instruction {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+        
+        .reaction-detail {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .reaction-time {
+            font-size: 5rem;
+            font-weight: 900;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .attempts-history {
+            margin: 30px 0;
+        }
+        
+        .history-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+        }
+        
+        .history-item {
+            background: var(--bg-secondary);
+            padding: 15px;
+            border-radius: var(--radius-sm);
+            text-align: center;
+            border: 2px solid var(--border);
+        }
+        
+        .history-item.best {
+            border-color: var(--success);
+            background: var(--success);
+            color: white;
+        }
+        
+        .history-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+        
+        .history-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        
+        .rating-badge {
+            display: inline-block;
+            padding: 10px 25px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            font-size: 1.1rem;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <header class="game-header">
+            <div class="container">
+                <div class="game-header-content">
+                    <a href="../index.html" class="back-btn">← Back to Hub</a>
+                    <h1 class="game-title-header">🎨 Reaction Time</h1>
+                    <button class="theme-toggle" id="themeToggle">🌙</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="game-content">
+            <div class="game-box">
+                <h2 style="text-align: center; margin-bottom: 10px;">Test Your Reflexes!</h2>
+                <p style="text-align: center; color: var(--text-secondary); margin-bottom: 30px;">
+                    Click when the screen turns green
+                </p>
+
+                <div class="score-board">
+                    <div class="score-item">
+                        <div class="score-label">Attempts</div>
+                        <div class="score-value" id="attempts">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">Best Time</div>
+                        <div class="score-value" id="bestTime">-</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">Average</div>
+                        <div class="score-value" id="avgTime">-</div>
+                    </div>
+                </div>
+
+                <div class="reaction-box waiting" id="reactionBox">
+                    <div class="reaction-instruction" id="instruction">Click to Start</div>
+                    <div class="reaction-detail" id="detail">Wait for green, then click as fast as you can!</div>
+                </div>
+
+                <div class="attempts-history" id="historySection" style="display: none;">
+                    <div class="history-title">Your Results</div>
+                    <div class="history-grid" id="historyGrid"></div>
+                </div>
+
+                <button class="btn btn-secondary" onclick="resetGame()" style="width: 100%; margin-top: 20px;">
+                    Reset
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/main.js"></script>
+    <script>
+        let state = 'waiting'; // waiting, ready, go, result, early
+        let startTime = null;
+        let timeout = null;
+        let attempts = 0;
+        let times = [];
+
+        const reactionBox = document.getElementById('reactionBox');
+        const instruction = document.getElementById('instruction');
+        const detail = document.getElementById('detail');
+        const attemptsDisplay = document.getElementById('attempts');
+        const bestTimeDisplay = document.getElementById('bestTime');
+        const avgTimeDisplay = document.getElementById('avgTime');
+        const historySection = document.getElementById('historySection');
+        const historyGrid = document.getElementById('historyGrid');
+
+        reactionBox.addEventListener('click', handleClick);
+
+        function handleClick() {
+            switch (state) {
+                case 'waiting':
+                    startTest();
+                    break;
+                case 'ready':
+                    // Clicked too early
+                    tooEarly();
+                    break;
+                case 'go':
+                    // Measure reaction time
+                    measureReaction();
+                    break;
+                case 'result':
+                case 'early':
+                    // Start new test
+                    resetToWaiting();
+                    break;
+            }
+        }
+
+        function startTest() {
+            state = 'ready';
+            reactionBox.className = 'reaction-box ready';
+            instruction.textContent = 'Wait for it...';
+            detail.textContent = 'Get ready to click!';
+            
+            // Random delay between 2-5 seconds
+            const delay = Math.random() * 3000 + 2000;
+            timeout = setTimeout(showGreen, delay);
+        }
+
+        function showGreen() {
+            state = 'go';
+            reactionBox.className = 'reaction-box go';
+            instruction.textContent = 'CLICK NOW!';
+            detail.textContent = '';
+            startTime = Date.now();
+        }
+
+        function measureReaction() {
+            if (!startTime) return;
+            
+            const reactionTime = Date.now() - startTime;
+            attempts++;
+            times.push(reactionTime);
+            
+            state = 'result';
+            reactionBox.className = 'reaction-box result';
+            
+            const rating = getRating(reactionTime);
+            
+            instruction.innerHTML = `
+                <div class="reaction-time">${reactionTime}ms</div>
+                <div class="rating-badge">${rating.emoji} ${rating.text}</div>
+            `;
+            detail.textContent = 'Click to try again';
+            
+            updateStats();
+            updateHistory();
+            
+            // Save high score (lower is better)
+            const currentBest = getHighScore('reaction');
+            if (currentBest === 0 || reactionTime < currentBest) {
+                saveHighScore('reaction', reactionTime);
+            }
+        }
+
+        function tooEarly() {
+            clearTimeout(timeout);
+            state = 'early';
+            reactionBox.className = 'reaction-box waiting';
+            instruction.textContent = 'Too Early!';
+            detail.textContent = 'Wait for green. Click to try again.';
+        }
+
+        function resetToWaiting() {
+            state = 'waiting';
+            reactionBox.className = 'reaction-box waiting';
+            instruction.textContent = 'Click to Start';
+            detail.textContent = 'Wait for green, then click as fast as you can!';
+            startTime = null;
+        }
+
+        function updateStats() {
+            attemptsDisplay.textContent = attempts;
+            
+            if (times.length > 0) {
+                const best = Math.min(...times);
+                const avg = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
+                
+                bestTimeDisplay.textContent = best + 'ms';
+                avgTimeDisplay.textContent = avg + 'ms';
+            }
+        }
+
+        function updateHistory() {
+            historySection.style.display = 'block';
+            
+            const bestTime = Math.min(...times);
+            const lastFive = times.slice(-5).reverse();
+            
+            historyGrid.innerHTML = lastFive.map((time, index) => {
+                const isBest = time === bestTime;
+                return `
+                    <div class="history-item ${isBest ? 'best' : ''}">
+                        <div class="history-label">${isBest ? '🏆 Best' : `Try ${times.length - index}`}</div>
+                        <div class="history-value">${time}ms</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getRating(time) {
+            if (time < 200) {
+                return { emoji: '🚀', text: 'Lightning Fast!' };
+            } else if (time < 250) {
+                return { emoji: '⚡', text: 'Excellent!' };
+            } else if (time < 300) {
+                return { emoji: '🎯', text: 'Great!' };
+            } else if (time < 350) {
+                return { emoji: '👍', text: 'Good!' };
+            } else if (time < 400) {
+                return { emoji: '👌', text: 'Not Bad!' };
+            } else {
+                return { emoji: '🐌', text: 'Keep Practicing!' };
+            }
+        }
+
+        function resetGame() {
+            clearTimeout(timeout);
+            attempts = 0;
+            times = [];
+            attemptsDisplay.textContent = '0';
+            bestTimeDisplay.textContent = '-';
+            avgTimeDisplay.textContent = '-';
+            historySection.style.display = 'none';
+            resetToWaiting();
+        }
+    </script>
+</body>
+</html>

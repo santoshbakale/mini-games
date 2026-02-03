@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>❌ Tic Tac Toe</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 400px;
+            margin: 30px auto;
+        }
+        
+        .cell {
+            aspect-ratio: 1;
+            background: var(--bg-secondary);
+            border: 3px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 700;
+        }
+        
+        .cell:hover:not(.filled) {
+            background: var(--primary);
+            transform: scale(1.05);
+            border-color: var(--primary);
+        }
+        
+        .cell.filled {
+            cursor: not-allowed;
+        }
+        
+        .cell.x {
+            color: var(--primary);
+        }
+        
+        .cell.o {
+            color: var(--danger);
+        }
+        
+        .cell.winning {
+            background: var(--success);
+            color: white;
+            animation: pulse 0.5s ease;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .status-message {
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            padding: 20px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-sm);
+            margin: 20px 0;
+            border: 2px solid var(--border);
+        }
+        
+        .status-message.win {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+        
+        .status-message.draw {
+            background: var(--warning);
+            color: white;
+            border-color: var(--warning);
+        }
+        
+        .player-indicators {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+        }
+        
+        .player-indicator {
+            background: var(--bg-secondary);
+            padding: 15px 25px;
+            border-radius: var(--radius-sm);
+            border: 3px solid var(--border);
+            text-align: center;
+            transition: var(--transition);
+        }
+        
+        .player-indicator.active {
+            border-color: var(--primary);
+            transform: scale(1.1);
+        }
+        
+        .player-symbol {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        
+        .player-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <header class="game-header">
+            <div class="container">
+                <div class="game-header-content">
+                    <a href="../index.html" class="back-btn">← Back to Hub</a>
+                    <h1 class="game-title-header">❌ Tic Tac Toe</h1>
+                    <button class="theme-toggle" id="themeToggle">🌙</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="game-content">
+            <div class="game-box">
+                <h2 style="text-align: center; margin-bottom: 10px;">Beat the AI!</h2>
+                <p style="text-align: center; color: var(--text-secondary); margin-bottom: 20px;">
+                    Get three in a row to win
+                </p>
+
+                <div class="score-board">
+                    <div class="score-item">
+                        <div class="score-label">You (X)</div>
+                        <div class="score-value" id="playerScore">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">Draws</div>
+                        <div class="score-value" id="drawScore">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">AI (O)</div>
+                        <div class="score-value" id="aiScore">0</div>
+                    </div>
+                </div>
+
+                <div class="player-indicators">
+                    <div class="player-indicator active" id="playerIndicator">
+                        <div class="player-symbol" style="color: var(--primary)">❌</div>
+                        <div class="player-label">Your Turn</div>
+                    </div>
+                    <div class="player-indicator" id="aiIndicator">
+                        <div class="player-symbol" style="color: var(--danger)">⭕</div>
+                        <div class="player-label">AI's Turn</div>
+                    </div>
+                </div>
+
+                <div class="game-board" id="gameBoard">
+                    <div class="cell" data-index="0"></div>
+                    <div class="cell" data-index="1"></div>
+                    <div class="cell" data-index="2"></div>
+                    <div class="cell" data-index="3"></div>
+                    <div class="cell" data-index="4"></div>
+                    <div class="cell" data-index="5"></div>
+                    <div class="cell" data-index="6"></div>
+                    <div class="cell" data-index="7"></div>
+                    <div class="cell" data-index="8"></div>
+                </div>
+
+                <div class="status-message" id="statusMessage">Your turn! Place X</div>
+
+                <button class="btn btn-secondary" onclick="resetGame()" style="width: 100%;">
+                    New Game
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/main.js"></script>
+    <script>
+        let board = ['', '', '', '', '', '', '', '', ''];
+        let currentPlayer = 'X';
+        let gameActive = true;
+        let playerScore = 0;
+        let aiScore = 0;
+        let drawScore = 0;
+
+        const cells = document.querySelectorAll('.cell');
+        const statusMessage = document.getElementById('statusMessage');
+        const playerIndicator = document.getElementById('playerIndicator');
+        const aiIndicator = document.getElementById('aiIndicator');
+        const playerScoreDisplay = document.getElementById('playerScore');
+        const aiScoreDisplay = document.getElementById('aiScore');
+        const drawScoreDisplay = document.getElementById('drawScore');
+
+        const winPatterns = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+            [0, 4, 8], [2, 4, 6]              // Diagonals
+        ];
+
+        cells.forEach(cell => {
+            cell.addEventListener('click', handleCellClick);
+        });
+
+        function handleCellClick(e) {
+            const index = e.target.dataset.index;
+            
+            if (board[index] !== '' || !gameActive || currentPlayer === 'O') {
+                return;
+            }
+            
+            makeMove(index, 'X');
+            
+            if (gameActive) {
+                setTimeout(aiMove, 500);
+            }
+        }
+
+        function makeMove(index, player) {
+            board[index] = player;
+            cells[index].textContent = player === 'X' ? '❌' : '⭕';
+            cells[index].classList.add('filled', player.toLowerCase());
+            
+            checkWinner();
+        }
+
+        function aiMove() {
+            if (!gameActive) return;
+            
+            updateTurnIndicator('O');
+            statusMessage.textContent = "AI is thinking...";
+            
+            const move = getBestMove();
+            makeMove(move, 'O');
+            
+            if (gameActive) {
+                currentPlayer = 'X';
+                updateTurnIndicator('X');
+                statusMessage.textContent = "Your turn! Place X";
+            }
+        }
+
+        function getBestMove() {
+            // Try to win
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === '') {
+                    board[i] = 'O';
+                    if (checkWinForPlayer('O')) {
+                        board[i] = '';
+                        return i;
+                    }
+                    board[i] = '';
+                }
+            }
+            
+            // Block player from winning
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === '') {
+                    board[i] = 'X';
+                    if (checkWinForPlayer('X')) {
+                        board[i] = '';
+                        return i;
+                    }
+                    board[i] = '';
+                }
+            }
+            
+            // Take center if available
+            if (board[4] === '') return 4;
+            
+            // Take a corner
+            const corners = [0, 2, 6, 8];
+            const availableCorners = corners.filter(i => board[i] === '');
+            if (availableCorners.length > 0) {
+                return availableCorners[Math.floor(Math.random() * availableCorners.length)];
+            }
+            
+            // Take any available space
+            const availableMoves = board.map((cell, index) => cell === '' ? index : null).filter(i => i !== null);
+            return availableMoves[Math.floor(Math.random() * availableMoves.length)];
+        }
+
+        function checkWinForPlayer(player) {
+            return winPatterns.some(pattern => {
+                return pattern.every(index => board[index] === player);
+            });
+        }
+
+        function checkWinner() {
+            let winner = null;
+            let winningPattern = null;
+            
+            for (const pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    winner = board[a];
+                    winningPattern = pattern;
+                    break;
+                }
+            }
+            
+            if (winner) {
+                gameActive = false;
+                winningPattern.forEach(index => {
+                    cells[index].classList.add('winning');
+                });
+                
+                if (winner === 'X') {
+                    playerScore++;
+                    playerScoreDisplay.textContent = playerScore;
+                    statusMessage.textContent = '🎉 You Win!';
+                    statusMessage.className = 'status-message win';
+                } else {
+                    aiScore++;
+                    aiScoreDisplay.textContent = aiScore;
+                    statusMessage.textContent = '😢 AI Wins!';
+                    statusMessage.className = 'status-message';
+                }
+                
+                saveHighScore('tictactoe', playerScore);
+                return;
+            }
+            
+            if (!board.includes('')) {
+                gameActive = false;
+                drawScore++;
+                drawScoreDisplay.textContent = drawScore;
+                statusMessage.textContent = '🤝 It\'s a Draw!';
+                statusMessage.className = 'status-message draw';
+            }
+        }
+
+        function updateTurnIndicator(player) {
+            if (player === 'X') {
+                playerIndicator.classList.add('active');
+                aiIndicator.classList.remove('active');
+            } else {
+                playerIndicator.classList.remove('active');
+                aiIndicator.classList.add('active');
+            }
+        }
+
+        function resetGame() {
+            board = ['', '', '', '', '', '', '', '', ''];
+            currentPlayer = 'X';
+            gameActive = true;
+            
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.className = 'cell';
+            });
+            
+            statusMessage.textContent = 'Your turn! Place X';
+            statusMessage.className = 'status-message';
+            
+            updateTurnIndicator('X');
+        }
+    </script>
+</body>
+</html>
